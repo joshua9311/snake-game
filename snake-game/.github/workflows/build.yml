@@ -1,0 +1,58 @@
+name: Build C Snake (Linux & Windows)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'src/**'
+      - 'include/**'
+      - 'Makefile'
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-linux:
+    name: Build on Linux (GCC)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install GCC & Make
+        run: sudo apt-get install -y gcc make
+
+      - name: Build release
+        run: make
+
+      - name: Build debug
+        run: make debug
+
+      - name: Confirm binary exists
+        run: test -f ./snake && echo "✓ Linux build succeeded"
+
+      - name: Upload Linux binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: snake-linux
+          path: snake
+
+  build-windows:
+    name: Build on Windows (MinGW)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build with GCC (MinGW)
+        run: |
+          gcc -Wall -std=c99 -I include -O2 `
+            src/main.c src/game.c src/render.c src/terminal.c `
+            src/input.c src/highscore.c src/utils.c `
+            -o snake.exe
+
+      - name: Confirm binary exists
+        run: if (Test-Path snake.exe) { Write-Host "✓ Windows build succeeded" }
+
+      - name: Upload Windows binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: snake-windows
+          path: snake.exe

@@ -1,0 +1,22 @@
+# Build outputs
+build/
+build_debug/
+snake
+snake.exe
+snake_debug
+
+# High score file
+.snake_highscore
+
+# Editor / OS noise
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*~
+.vscode/
+.idea/
+
+# Compiled object files
+*.o
+*.a

@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Snake Game — JoshTech Technologies</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #0a0a0f;
+    --panel:     #11111a;
+    --border:    #1e1e2e;
+    --green:     #39ff14;
+    --green-dim: #1a7a09;
+    --food:      #ff4757;
+    --head:      #39ff14;
+    --body:      #2db80d;
+    --text:      #c8c8d4;
+    --muted:     #555566;
+    --mono:      'Share Tech Mono', monospace;
+    --display:   'Orbitron', sans-serif;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    overflow: hidden;
+  }
+
+  /* ── Layout ───────────────────────────────────────────────── */
+  #app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  /* ── Header ───────────────────────────────────────────────── */
+  #header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  #logo {
+    font-family: var(--display);
+    font-size: clamp(18px, 3vw, 28px);
+    font-weight: 900;
+    color: var(--green);
+    letter-spacing: 4px;
+    text-shadow: 0 0 20px var(--green), 0 0 40px var(--green-dim);
+  }
+  #brand {
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* ── HUD strip ────────────────────────────────────────────── */
+  #hud {
+    display: flex;
+    gap: 32px;
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  .hud-item { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .hud-label { font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+  .hud-value { font-size: 20px; color: var(--green); font-family: var(--display); font-weight: 700; }
+  #diff-badge {
+    padding: 2px 10px;
+    border: 1px solid var(--green-dim);
+    color: var(--green);
+    font-size: 11px;
+    letter-spacing: 2px;
+    border-radius: 2px;
+    align-self: center;
+  }
+
+  /* ── Canvas wrapper ───────────────────────────────────────── */
+  #canvas-wrap {
+    position: relative;
+    border: 1px solid var(--border);
+    box-shadow: 0 0 30px rgba(57,255,20,0.08), inset 0 0 60px rgba(0,0,0,0.6);
+  }
+  canvas { display: block; }
+
+  /* ── Overlay (start / pause / game-over) ─────────────────── */
+  #overlay {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 14px;
+    background: rgba(10,10,15,0.92);
+    backdrop-filter: blur(2px);
+  }
+  #overlay.hidden { display: none; }
+
+  #overlay-title {
+    font-family: var(--display);
+    font-size: clamp(14px, 2.5vw, 22px);
+    font-weight: 900;
+    color: var(--green);
+    letter-spacing: 4px;
+    text-shadow: 0 0 16px var(--green);
+    text-align: center;
+  }
+  #overlay-sub {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-align: center;
+    line-height: 1.8;
+  }
+
+  /* Difficulty selector */
+  #diff-select {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .diff-btn {
+    padding: 6px 16px;
+    background: transparent;
+    border: 1px solid var(--green-dim);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 2px;
+  }
+  .diff-btn:hover, .diff-btn.active {
+    background: var(--green);
+    border-color: var(--green);
+    color: var(--bg);
+  }
+
+  #play-btn {
+    padding: 10px 40px;
+    background: var(--green);
+    border: none;
+    color: var(--bg);
+    font-family: var(--display);
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    cursor: pointer;
+    border-radius: 2px;
+    transition: all 0.15s;
+    box-shadow: 0 0 20px rgba(57,255,20,0.3);
+  }
+  #play-btn:hover {
+    box-shadow: 0 0 30px rgba(57,255,20,0.6);
+    transform: scale(1.03);
+  }
+
+  #final-score {
+    font-size: 13px;
+    color: var(--text);
+    letter-spacing: 1px;
+    text-align: center;
+    line-height: 2;
+  }
+  #new-hi { color: var(--green); font-size: 14px; letter-spacing: 2px; }
+
+  /* ── Mobile controls ──────────────────────────────────────── */
+  #mobile-controls {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .ctrl-row { display: flex; gap: 4px; }
+  .ctrl-btn {
+    width: 48px; height: 48px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background 0.1s;
+  }
+  .ctrl-btn:active { background: var(--green-dim); }
+
+  /* ── Footer ───────────────────────────────────────────────── */
+  #footer {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  @media (max-width: 520px) or (pointer: coarse) {
+    #mobile-controls { display: flex; }
+    #footer { display: none; }
+  }
+  @media (pointer: coarse) {
+    #mobile-controls { display: flex; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div id="header">
+    <div id="logo">SNAKE</div>
+    <div id="brand">JoshTech Technologies</div>
+  </div>
+
+  <div id="hud">
+    <div class="hud-item">
+      <span class="hud-label">Score</span>
+      <span class="hud-value" id="score-val">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">Best</span>
+      <span class="hud-value" id="hi-val">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">Length</span>
+      <span class="hud-value" id="len-val">3</span>
+    </div>
+    <div id="diff-badge">EASY</div>
+  </div>
+
+  <div id="canvas-wrap">
+    <canvas id="canvas"></canvas>
+
+    <div id="overlay">
+      <div id="overlay-title">SNAKE</div>
+      <div id="overlay-sub" id="overlay-sub">Select difficulty and press Play</div>
+      <div id="diff-select">
+        <button class="diff-btn active" data-diff="0">Easy</button>
+        <button class="diff-btn" data-diff="1">Medium</button>
+        <button class="diff-btn" data-diff="2">Hard</button>
+        <button class="diff-btn" data-diff="3">Insane</button>
+      </div>
+      <div id="final-score" style="display:none"></div>
+      <button id="play-btn">PLAY</button>
+      <div id="overlay-sub" style="font-size:11px;color:var(--muted)">WASD / Arrows to move &nbsp;·&nbsp; P to pause</div>
+    </div>
+  </div>
+
+  <div id="mobile-controls">
+    <div class="ctrl-row">
+      <button class="ctrl-btn" id="btn-up">▲</button>
+    </div>
+    <div class="ctrl-row">
+      <button class="ctrl-btn" id="btn-left">◀</button>
+      <button class="ctrl-btn" id="btn-down">▼</button>
+      <button class="ctrl-btn" id="btn-right">▶</button>
+    </div>
+  </div>
+
+  <div id="footer">WASD / Arrow Keys &nbsp;·&nbsp; P Pause &nbsp;·&nbsp; Space Play/Pause</div>
+
+</div>
+
+<script>
+// ── Constants ────────────────────────────────────────────────
+const COLS = 30, ROWS = 22;
+const CELL = (() => {
+  const max = Math.min(
+    (window.innerWidth  - 40) / COLS,
+    (window.innerHeight - 220) / ROWS,
+    22
+  );
+  return Math.max(12, Math.floor(max));
+})();
+
+const SPEEDS   = [180, 110, 65, 32];   // ms per tick per difficulty
+const DIFF_NAMES = ['EASY','MEDIUM','HARD','INSANE'];
+const SCORE_PER_FOOD = 10;
+const GROW_PER_FOOD  = 3;
+
+// ── Canvas setup ─────────────────────────────────────────────
+const canvas = document.getElementById('canvas');
+const ctx    = canvas.getContext('2d');
+canvas.width  = COLS * CELL;
+canvas.height = ROWS * CELL;
+
+// ── Colours ──────────────────────────────────────────────────
+const C = {
+  bg:       '#0a0a0f',
+  grid:     '#0f0f18',
+  border:   '#1e1e2e',
+  head:     '#39ff14',
+  headGlow: 'rgba(57,255,20,0.6)',
+  body:     '#2db80d',
+  bodyDim:  '#1a6a08',
+  food:     '#ff4757',
+  foodGlow: 'rgba(255,71,87,0.5)',
+  text:     '#c8c8d4',
+};
+
+// ── State ────────────────────────────────────────────────────
+let snake, dir, nextDir, food, score, highScore, growing;
+let running = false, paused = false, animId = null, lastTick = 0;
+let difficulty = 0, speed = SPEEDS[0];
+
+// ── High score (localStorage) ────────────────────────────────
+function loadHi()  { return parseInt(localStorage.getItem('snakeHi') || '0'); }
+function saveHi(s) { if (s > loadHi()) localStorage.setItem('snakeHi', s); }
+
+// ── Init game ────────────────────────────────────────────────
+function initGame() {
+  const cx = Math.floor(COLS / 2), cy = Math.floor(ROWS / 2);
+  snake   = [{x: cx, y: cy}, {x: cx-1, y: cy}, {x: cx-2, y: cy}];
+  dir     = {x: 1, y: 0};
+  nextDir = {x: 1, y: 0};
+  score   = 0;
+  growing = 0;
+  highScore = loadHi();
+  speed   = SPEEDS[difficulty];
+  spawnFood();
+  updateHUD();
+}
+
+// ── Food ─────────────────────────────────────────────────────
+function spawnFood() {
+  let p;
+  do {
+    p = {x: Math.floor(Math.random()*COLS), y: Math.floor(Math.random()*ROWS)};
+  } while (snake.some(s => s.x===p.x && s.y===p.y));
+  food = p;
+}
+
+// ── Tick ─────────────────────────────────────────────────────
+function tick() {
+  dir = nextDir;
+  const head = {x: snake[0].x + dir.x, y: snake[0].y + dir.y};
+
+  // Wall collision
+  if (head.x < 0 || head.x >= COLS || head.y < 0 || head.y >= ROWS) {
+    return gameOver();
+  }
+  // Self collision
+  if (snake.some(s => s.x===head.x && s.y===head.y)) {
+    return gameOver();
+  }
+
+  snake.unshift(head);
+
+  // Food
+  if (head.x===food.x && head.y===food.y) {
+    score += SCORE_PER_FOOD;
+    growing += GROW_PER_FOOD;
+    if (score > highScore) highScore = score;
+    spawnFood();
+    // Accelerate on Hard+
+    if (difficulty >= 2 && speed > 20) {
+      const eaten = score / SCORE_PER_FOOD;
+      if (eaten % 5 === 0) speed = Math.max(20, speed - 2);
+    }
+  }
+
+  if (growing > 0) {
+    growing--;
+  } else {
+    snake.pop();
+  }
+
+  updateHUD();
+}
+
+// ── Draw ─────────────────────────────────────────────────────
+function draw() {
+  // Background
+  ctx.fillStyle = C.bg;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // Grid
+  ctx.strokeStyle = C.grid;
+  ctx.lineWidth = 0.5;
+  for (let x = 0; x <= COLS; x++) {
+    ctx.beginPath(); ctx.moveTo(x*CELL, 0); ctx.lineTo(x*CELL, canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y <= ROWS; y++) {
+    ctx.beginPath(); ctx.moveTo(0, y*CELL); ctx.lineTo(canvas.width, y*CELL); ctx.stroke();
+  }
+
+  // Food — pulsing dot
+  const pulse = 0.7 + 0.3 * Math.sin(Date.now() / 200);
+  const fr = CELL * 0.3 * pulse;
+  ctx.shadowColor = C.foodGlow;
+  ctx.shadowBlur  = 12 * pulse;
+  ctx.fillStyle = C.food;
+  ctx.beginPath();
+  ctx.arc(food.x*CELL + CELL/2, food.y*CELL + CELL/2, fr, 0, Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  // Snake body (tail → neck, skip head)
+  for (let i = snake.length - 1; i >= 1; i--) {
+    const t = i / snake.length;  // 0=head, 1=tail
+    const r = Math.round(lerp(0x2d, 0x0f, t)).toString(16).padStart(2,'0');
+    const g = Math.round(lerp(0xb8, 0x50, t)).toString(16).padStart(2,'0');
+    ctx.fillStyle = `#${r}${g}08`;
+    const pad = 1;
+    ctx.fillRect(snake[i].x*CELL+pad, snake[i].y*CELL+pad, CELL-pad*2, CELL-pad*2);
+  }
+
+  // Head — bright + glow
+  if (snake.length > 0) {
+    ctx.shadowColor = C.headGlow;
+    ctx.shadowBlur  = 14;
+    ctx.fillStyle   = C.head;
+    const pad = 1;
+    ctx.fillRect(snake[0].x*CELL+pad, snake[0].y*CELL+pad, CELL-pad*2, CELL-pad*2);
+
+    // Eyes
+    ctx.shadowBlur = 0;
+    ctx.fillStyle  = C.bg;
+    const ex = snake[0].x*CELL + CELL/2 + dir.x * CELL*0.15;
+    const ey = snake[0].y*CELL + CELL/2 + dir.y * CELL*0.15;
+    const er = CELL * 0.1;
+    const offset = {x: dir.y * CELL * 0.2, y: dir.x * CELL * 0.2};
+    ctx.beginPath(); ctx.arc(ex + offset.x, ey + offset.y, er, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(ex - offset.x, ey - offset.y, er, 0, Math.PI*2); ctx.fill();
+  }
+}
+
+function lerp(a, b, t) { return a + (b - a) * t; }
+
+// ── Game loop ────────────────────────────────────────────────
+function loop(ts) {
+  if (!running || paused) return;
+  if (ts - lastTick >= speed) {
+    tick();
+    draw();
+    lastTick = ts;
+  }
+  animId = requestAnimationFrame(loop);
+}
+
+// ── Game over ────────────────────────────────────────────────
+function gameOver() {
+  running = false;
+  saveHi(score);
+  highScore = loadHi();
+  cancelAnimationFrame(animId);
+  draw();
+  showGameOver();
+}
+
+// ── HUD ──────────────────────────────────────────────────────
+function updateHUD() {
+  document.getElementById('score-val').textContent = score;
+  document.getElementById('hi-val').textContent    = highScore;
+  document.getElementById('len-val').textContent   = snake.length;
+  document.getElementById('diff-badge').textContent = DIFF_NAMES[difficulty];
+}
+
+// ── Overlays ─────────────────────────────────────────────────
+function showOverlay()     { document.getElementById('overlay').classList.remove('hidden'); }
+function hideOverlay()     { document.getElementById('overlay').classList.add('hidden'); }
+
+function showGameOver() {
+  const fs = document.getElementById('final-score');
+  const newHi = score > 0 && score === highScore;
+  fs.innerHTML =
+    `Final Score: <strong style="color:var(--green)">${score}</strong><br>` +
+    `High Score:  <strong style="color:var(--green)">${highScore}</strong><br>` +
+    `Length: ${snake.length} segments` +
+    (newHi ? `<br><span id="new-hi">★ NEW HIGH SCORE ★</span>` : '');
+  fs.style.display = 'block';
+  document.getElementById('play-btn').textContent = 'PLAY AGAIN';
+  showOverlay();
+}
+
+// ── Start ────────────────────────────────────────────────────
+function startGame() {
+  hideOverlay();
+  document.getElementById('final-score').style.display = 'none';
+  document.getElementById('play-btn').textContent = 'PLAY';
+  initGame();
+  running  = true;
+  paused   = false;
+  lastTick = 0;
+  cancelAnimationFrame(animId);
+  animId = requestAnimationFrame(loop);
+}
+
+// ── Input ─────────────────────────────────────────────────────
+const KEY_MAP = {
+  ArrowUp:    {x:0,y:-1}, w:{x:0,y:-1}, W:{x:0,y:-1},
+  ArrowDown:  {x:0,y:1},  s:{x:0,y:1},  S:{x:0,y:1},
+  ArrowLeft:  {x:-1,y:0}, a:{x:-1,y:0}, A:{x:-1,y:0},
+  ArrowRight: {x:1,y:0},  d:{x:1,y:0},  D:{x:1,y:0},
+};
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'p' || e.key === 'P') {
+    if (!running) return;
+    paused = !paused;
+    if (!paused) { lastTick = 0; animId = requestAnimationFrame(loop); }
+    return;
+  }
+  if (e.key === ' ') {
+    if (!running) { startGame(); return; }
+    paused = !paused;
+    if (!paused) { lastTick = 0; animId = requestAnimationFrame(loop); }
+    return;
+  }
+  const d = KEY_MAP[e.key];
+  if (!d) return;
+  e.preventDefault();
+  // Prevent 180° reversal
+  if (d.x !== 0 && d.x === -dir.x) return;
+  if (d.y !== 0 && d.y === -dir.y) return;
+  nextDir = d;
+});
+
+// Mobile buttons
+function mobileDir(d) {
+  if (!running || paused) return;
+  if (d.x !== 0 && d.x === -dir.x) return;
+  if (d.y !== 0 && d.y === -dir.y) return;
+  nextDir = d;
+}
+document.getElementById('btn-up').addEventListener('touchstart',    e=>{e.preventDefault();mobileDir({x:0,y:-1});},{passive:false});
+document.getElementById('btn-down').addEventListener('touchstart',  e=>{e.preventDefault();mobileDir({x:0,y:1});}, {passive:false});
+document.getElementById('btn-left').addEventListener('touchstart',  e=>{e.preventDefault();mobileDir({x:-1,y:0});},{passive:false});
+document.getElementById('btn-right').addEventListener('touchstart', e=>{e.preventDefault();mobileDir({x:1,y:0});}, {passive:false});
+
+// Swipe support
+let touchStart = null;
+canvas.addEventListener('touchstart', e => { touchStart = e.touches[0]; }, {passive:true});
+canvas.addEventListener('touchend', e => {
+  if (!touchStart) return;
+  const dx = e.changedTouches[0].clientX - touchStart.clientX;
+  const dy = e.changedTouches[0].clientY - touchStart.clientY;
+  if (Math.abs(dx) > Math.abs(dy)) mobileDir({x: dx>0?1:-1, y:0});
+  else                              mobileDir({x:0, y: dy>0?1:-1});
+  touchStart = null;
+}, {passive:true});
+
+// Difficulty buttons
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    difficulty = parseInt(btn.dataset.diff);
+  });
+});
+
+// Play button
+document.getElementById('play-btn').addEventListener('click', startGame);
+
+// ── Initial render ───────────────────────────────────────────
+highScore = loadHi();
+document.getElementById('hi-val').textContent = highScore;
+
+// Draw empty board
+ctx.fillStyle = C.bg;
+ctx.fillRect(0, 0, canvas.width, canvas.height);
+ctx.strokeStyle = C.grid;
+ctx.lineWidth = 0.5;
+for (let x = 0; x <= COLS; x++) {
+  ctx.beginPath(); ctx.moveTo(x*CELL, 0); ctx.lineTo(x*CELL, canvas.height); ctx.stroke();
+}
+for (let y = 0; y <= ROWS; y++) {
+  ctx.beginPath(); ctx.moveTo(0, y*CELL); ctx.lineTo(canvas.width, y*CELL); ctx.stroke();
+}
+</script>
+</body>
+</html>
