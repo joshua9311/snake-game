@@ -4,15 +4,15 @@
 
 **A classic Snake game — two versions in one repo**
 
-[![Build C Snake](https://github.com/YOUR_USERNAME/snake-game/actions/workflows/build.yml/badge.svg)](https://github.com/YOUR_USERNAME/snake-game/actions/workflows/build.yml)
-[![Deploy to Pages](https://github.com/YOUR_USERNAME/snake-game/actions/workflows/deploy.yml/badge.svg)](https://github.com/YOUR_USERNAME/snake-game/actions/workflows/deploy.yml)
+[![Build C Snake](https://github.com/joshua9311/snake-game/actions/workflows/build.yml/badge.svg)](https://github.com/joshua9311/snake-game/actions/workflows/build.yml)
+[![Deploy to Pages](https://github.com/joshua9311/snake-game/actions/workflows/deploy.yml/badge.svg)](https://github.com/joshua9311/snake-game/actions/workflows/deploy.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![C99](https://img.shields.io/badge/C-99-blue.svg)]()
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey)]()
 
-Built by **[JoshTech Technologies](https://github.com/YOUR_USERNAME)** — Nairobi, Kenya
+Built by **[JoshTech Technologies](https://github.com/joshua9311)** — Nairobi, Kenya
 
-[▶ Play in Browser](https://YOUR_USERNAME.github.io/snake-game) · [📦 Download C Binary](#installation) · [📖 Docs](#architecture)
+[▶ Play in Browser](https://joshua9311.github.io/snake-game) · [📦 Download C Binary](#installation) · [📖 Docs](#architecture)
 
 </div>
 
@@ -73,7 +73,7 @@ Built by **[JoshTech Technologies](https://github.com/YOUR_USERNAME)** — Nairo
 ## 🚀 Quick Start
 
 ### Play in the browser
-👉 **[https://YOUR_USERNAME.github.io/snake-game](https://YOUR_USERNAME.github.io/snake-game)**
+👉 **[https://joshua9311.github.io/snake-game](https://joshua9311.github.io/snake-game)**
 
 No install needed — works on desktop and mobile.
 
@@ -83,7 +83,7 @@ No install needed — works on desktop and mobile.
 
 **Linux / macOS**
 ```bash
-git clone https://github.com/YOUR_USERNAME/snake-game.git
+git clone https://github.com/joshua9311/snake-game.git
 cd snake-game
 make
 ./snake
@@ -91,7 +91,7 @@ make
 
 **Windows (Git Bash / MinGW)**
 ```bash
-git clone https://github.com/YOUR_USERNAME/snake-game.git
+git clone https://github.com/joshua9311/snake-game.git
 cd snake-game
 gcc -Wall -std=c99 -I include -O2 src/main.c src/game.c src/render.c \
     src/terminal.c src/input.c src/highscore.c src/utils.c -o snake.exe
@@ -231,7 +231,7 @@ Pull requests are welcome!
 
 ```bash
 # Fork the repo, then:
-git clone https://github.com/YOUR_USERNAME/snake-game.git
+git clone https://github.com/joshua9311/snake-game.git
 cd snake-game
 git checkout -b feature/my-feature
 # make changes
@@ -251,7 +251,7 @@ MIT License — see [LICENSE](LICENSE) for details.
 <div align="center">
 
 Made with ❤️ by **Joshua Mwenda**  
-[JoshTech Technologies](https://github.com/YOUR_USERNAME) · Nairobi, Kenya  
+[JoshTech Technologies](https://github.com/joshua9311) · Nairobi, Kenya  
 📧 joshuamwenda36@gmail.com · 📱 +254 737 748 796
 
 </div>
